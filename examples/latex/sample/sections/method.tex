@@ -1,0 +1,11 @@
+\section{Method}
+Calibration under distribution shift remains difficult. We adapt a rolling threshold
+to signals from the past ten observations. Threshold calibration follows the
+general testing perspective of \cite{lehmann}.
+
+\begin{equation}\label{eq:threshold}
+  t_i = \mu_i + 2\sigma_i.
+\end{equation}
+\begin{proposition}\label{prop:scale}
+The threshold in Equation~\ref{eq:threshold} is scale invariant.
+\end{proposition}

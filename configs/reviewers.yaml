@@ -1,0 +1,9 @@
+depth: standard
+categories:
+  - writing
+  - mathematics
+  - methodology
+  - experiments
+  - technical
+  - scientific reasoning
+priorities: [P0, P1, P2]

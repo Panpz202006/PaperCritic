@@ -1,0 +1,6 @@
+backend:
+  type: offline
+  max_calls: 8
+  max_input_chars: 160000
+  max_output_tokens: 6000
+  timeout: 180

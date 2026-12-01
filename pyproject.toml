@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "papercritic"
+version = "0.1.0"
+description = "Local-first scientific manuscript review and annotation"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["PyYAML>=6.0.2"]
+
+[project.optional-dependencies]
+pdf = ["pypdf>=5"]
+
+[project.scripts]
+papercritic = "papercritic.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"papercritic.resources" = ["prompts/*.txt", "templates/*.tex"]

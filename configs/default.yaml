@@ -1,0 +1,4 @@
+extends: [models.yaml, reviewers.yaml]
+engine: pdflatex
+compile_timeout: 120
+max_context_chars: 30000

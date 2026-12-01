@@ -1,0 +1,14 @@
+\RequirePackage{xcolor}
+\newif\ifreviewcomments
+\reviewcommentstrue
+\definecolor{PaperCriticRed}{HTML}{A61B1B}
+\definecolor{PaperCriticBlue}{HTML}{1D4D99}
+\definecolor{PaperCriticGreen}{HTML}{176132}
+\definecolor{PaperCriticPurple}{HTML}{74378B}
+\definecolor{PaperCriticOrange}{HTML}{995100}
+\definecolor{PaperCriticBrown}{HTML}{75462D}
+\newcommand{\PaperCriticNote}[2]{%
+  \ifreviewcomments
+    \par\begingroup\color{PaperCritic#1}\small\noindent #2\par\endgroup
+  \fi
+}

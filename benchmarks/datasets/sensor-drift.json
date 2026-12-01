@@ -1,0 +1,9 @@
+{
+  "input": "examples/latex/sample",
+  "fixture_config": "tests/fixtures/model.json",
+  "expected": [
+    {"category": "experiments", "priority": "P1", "quote": "Thresholds for both methods were selected using the same split."},
+    {"category": "mathematics", "priority": "P1", "quote": "is scale invariant"},
+    {"category": "scientific reasoning", "priority": "P1", "quote": "always improves sensor drift detection"}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "depth": "standard",
+  "backend": {
+    "type": "command",
+    "command": ["python3", "-m", "tests.fixtures.model"],
+    "max_calls": 8
+  }
+}

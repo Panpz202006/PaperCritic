@@ -1,0 +1,8 @@
+extends: ../default.yaml
+backend:
+  type: openai-compatible
+  url: https://your-provider.example/v1/chat/completions
+  model: your-model
+  api_key_env: PAPERCRITIC_API_KEY
+prompts:
+  experiments: Check data partitioning at the independent experimental unit.
