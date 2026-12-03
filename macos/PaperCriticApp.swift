@@ -23,7 +23,8 @@ enum Bootstrap {
                 let handle = try FileHandle(forWritingTo: log)
                 defer { try? handle.close() }
                 let process = ReviewRunner.process(for: ReviewOptions(
-                    manuscript: URL(fileURLWithPath: args[2]), destination: output, compile: ReviewRunner.hasTeX
+                    manuscript: URL(fileURLWithPath: args[2]), destination: output,
+                    apiKey: ProcessInfo.processInfo.environment["OPENAI_API_KEY"] ?? ""
                 ), log: handle)
                 try process.run()
                 process.waitUntilExit()
@@ -42,16 +43,16 @@ enum Bootstrap {
 
 struct ReviewView: View {
     @State private var manuscript: URL?
-    @State private var configuration: URL?
+    @State private var apiKey = ProcessInfo.processInfo.environment["OPENAI_API_KEY"] ?? ""
+    @State private var confirmReview = false
+    @State private var mode = "review"
     @State private var destination = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("PaperCritic Reviews", isDirectory: true)
-    @State private var compile = ReviewRunner.hasTeX
     @State private var isRunning = false
     @State private var isTargeted = false
     @State private var result: URL?
     @State private var runLog: URL?
     @State private var error: String?
-    @State private var warning: String?
     @State private var showOptions = false
 
     var body: some View {
@@ -62,12 +63,22 @@ struct ReviewView: View {
                     Text("Scientific manuscript review").foregroundStyle(.secondary)
                 }
                 input
+                SecureField("OpenAI API key", text: $apiKey)
+                    .textFieldStyle(.roundedBorder)
+                    .disabled(isRunning)
+                Picker("Work mode", selection: $mode) {
+                    Text("Review").tag("review")
+                    Text("Suggest Rewrites").tag("rewrite")
+                    Text("Both").tag("review-rewrite")
+                }
+                .pickerStyle(.segmented)
+                .disabled(isRunning)
                 options
                 HStack(spacing: 12) {
-                    Button("Review", action: start)
+                    Button("Review with OpenAI") { confirmReview = true }
                         .buttonStyle(.borderedProminent)
                         .keyboardShortcut(.defaultAction)
-                        .disabled(manuscript == nil || isRunning)
+                        .disabled(manuscript == nil || apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isRunning)
                     if isRunning {
                         ProgressView().controlSize(.small).accessibilityLabel("Review in progress")
                         Text("Reviewing manuscript…").foregroundStyle(.secondary)
@@ -76,9 +87,6 @@ struct ReviewView: View {
                 }
                 if let error {
                     Text(error).foregroundStyle(.red).textSelection(.enabled)
-                }
-                if let warning {
-                    Label(warning, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 }
                 if let result {
                     resultButtons(result)
@@ -90,6 +98,12 @@ struct ReviewView: View {
             .padding(26)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .confirmationDialog("Send manuscript text to OpenAI?", isPresented: $confirmReview, titleVisibility: .visible) {
+            Button("Send and Review", action: start)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("PaperCritic sends the extracted text of this draft to the OpenAI API for review. API usage charges may apply.")
+        }
     }
 
     private var input: some View {
@@ -98,7 +112,7 @@ struct ReviewView: View {
                 .font(.system(size: 28)).foregroundStyle(Color.accentColor)
             Text(manuscript?.lastPathComponent ?? "Drop a manuscript here")
                 .font(.headline).lineLimit(1).truncationMode(.middle)
-            Text(manuscript?.deletingLastPathComponent().path ?? "LaTeX project or .tex, PDF, Word")
+            Text(manuscript?.deletingLastPathComponent().path ?? "Word (.docx) or text-searchable PDF")
                 .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             Button("Choose Manuscript…") { chooseManuscript() }.disabled(isRunning)
         }
@@ -120,22 +134,9 @@ struct ReviewView: View {
         DisclosureGroup("Review Options", isExpanded: $showOptions) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text(configuration?.lastPathComponent ?? "Offline screening")
-                    Spacer()
-                    if configuration != nil {
-                        Button("Use Offline") { configuration = nil }
-                    }
-                    Button("Choose Configuration…") { chooseConfiguration() }
-                }
-                HStack {
                     Text(destination.path).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Button("Change Output Folder…") { chooseDestination() }
-                }
-                Toggle("Compile PDF outputs", isOn: $compile).disabled(!ReviewRunner.hasTeX)
-                if !ReviewRunner.hasTeX {
-                    Text("Install MacTeX or BasicTeX with latexmk to compile PDF outputs.")
-                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .padding(.top, 9)
@@ -147,10 +148,8 @@ struct ReviewView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Review ready").font(.headline)
             HStack {
-                artifact("Review Summary", "review_summary.md", in: folder)
-                artifact("Annotated PDF", "annotated.pdf", in: folder)
-                artifact("Annotated Word", "annotated.docx", in: folder)
-                artifact("Annotated Original", "annotated_original.pdf", in: folder)
+                artifact("Open Annotated Document", "annotated.docx", in: folder)
+                artifact("Open Annotated Document", "annotated_original.pdf", in: folder)
                 Spacer()
                 Button("Open Output Folder") { NSWorkspace.shared.open(folder) }
             }
@@ -167,8 +166,8 @@ struct ReviewView: View {
 
     private func chooseManuscript() {
         let panel = NSOpenPanel()
-        panel.message = "Choose a LaTeX project folder, a .tex file, a PDF, or a Word document."
-        panel.canChooseDirectories = true
+        panel.message = "Choose a Word (.docx) document or a text-searchable PDF."
+        panel.canChooseDirectories = false
         panel.canChooseFiles = true
         present(panel) { url in
             _ = select(url)
@@ -177,28 +176,14 @@ struct ReviewView: View {
 
     private func select(_ url: URL) -> Bool {
         guard ReviewRunner.accepts(url) else {
-            error = "Choose a LaTeX project or a .tex, .pdf, or .docx file."
+            error = "Choose a Word (.docx) document or a PDF."
             return false
         }
         manuscript = url
         result = nil
         runLog = nil
         error = nil
-        warning = nil
         return true
-    }
-
-    private func chooseConfiguration() {
-        let panel = NSOpenPanel()
-        panel.message = "Choose a local-model or offline review configuration."
-        present(panel) { url in
-            if ["json", "yaml", "yml"].contains(url.pathExtension.lowercased()) {
-                configuration = url
-                error = nil
-            } else {
-                error = "Choose a JSON or YAML configuration."
-            }
-        }
     }
 
     private func chooseDestination() {
@@ -225,13 +210,12 @@ struct ReviewView: View {
     private func start() {
         guard let manuscript, !isRunning else { return }
         error = nil
-        warning = nil
         result = nil
         runLog = nil
         let name = ReviewRunner.isDirectory(manuscript) ? manuscript.lastPathComponent : manuscript.deletingPathExtension().lastPathComponent
         let suffix = UUID().uuidString.prefix(8).lowercased()
         let folder = destination.appendingPathComponent("\(name.prefix(100)) Review \(suffix)", isDirectory: true)
-        let options = ReviewOptions(manuscript: manuscript, destination: folder, configuration: configuration, compile: compile)
+        let options = ReviewOptions(manuscript: manuscript, destination: folder, apiKey: apiKey.trimmingCharacters(in: .whitespacesAndNewlines), mode: mode)
         do {
             try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
             let logDirectory = try FileManager.default.url(
@@ -249,11 +233,8 @@ struct ReviewView: View {
                 DispatchQueue.main.async {
                     isRunning = false
                     switch status {
-                    case 0, 2:
+                    case 0:
                         result = folder
-                        if status == 2 {
-                            warning = "Some checks failed. See validation_report.json in the output folder."
-                        }
                     default:
                         error = ReviewRunner.failureMessage(log: log)
                     }

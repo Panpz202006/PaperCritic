@@ -29,7 +29,7 @@ def consolidate(backend, global_data, profile, candidates, priorities):
         f"an array with id, priority ({priorities}), status ({STATUSES}), what, why, how, implications. "
         f"Return milestones with finding_id and strings {MILESTONE_FIELDS}, one for each retained P0/P1 "
         "experimental finding. Give executable steps, controls and positive/negative interpretations, "
-        "label predictions as hypotheses, and explain selection criteria for resources not identified in the evidence.",
+        "label predictions as hypotheses, and explain selection criteria for resources not identified in the evidence. Check data splits for leakage and require comparisons under matched protocols. Identify missing experimental results and unverified references explicitly.",
         {**global_data, "profile": profile, "candidates": candidates},
         lambda value: meta_schema(value, candidates, priorities),
     )

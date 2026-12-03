@@ -21,7 +21,7 @@ if "Summarize the whole manuscript" in instruction:
         "The evaluation is limited to one stream and one random split.",
         "An independent test is needed to estimate out-of-sample gains.",
     )))
-    abstract = next(a for a in data["manuscript"] if a["kind"] == "abstract")
+    abstract = next((a for a in data["manuscript"] if a["kind"] == "abstract"), data["manuscript"][0])
     pilot = next(a for a in data["manuscript"] if "0.84 versus" in a["text"])
     result["research_problems"] = [{
         "context": "Sensor measurements change over time.",
@@ -33,10 +33,25 @@ if "Summarize the whole manuscript" in instruction:
     }]
     result["claims"] = [{
         "claim": "The abstract asserts universal improvement.",
-        "anchor": abstract["id"], "quote": "always improves sensor drift detection",
+        "anchor": abstract["id"], "quote": (
+            "always improves sensor drift detection" if abstract["kind"] == "abstract" else abstract["text"][:30]
+        ),
         "assessment": "The pilot supplies limited support.",
         "evidence": [{"anchor": pilot["id"], "quote": "0.84 versus 0.79", "relationship": "Single pilot comparison."}],
     }]
+elif "Develop an evidence-grounded scientific revision" in instruction:
+    selected = set(data["selected"])
+    result = {
+        "edits": [
+            {"anchor": a["id"], "quote": a["text"], "change_type": "editorial",
+             "replacement": a["text"].replace("On the first test split, our method outperforms", "On the first test split, the adaptive method outperforms"),
+             "reason": "Name the adaptive method explicitly."}
+            for a in data["manuscript"] if a["id"] in selected and "0.84 versus" in a["text"]
+        ],
+        "experiment_plan": [],
+        "placeholders": [{"kind": "table", "caption": "Independent test results", "content": "Method and held-out F1.", "labels": ["Method", "Held-out F1"]}],
+        "unresolved": ["An independent test is still required."],
+    }
 elif "Act as a senior reviewer" in instruction:
     result = {
         "assessment": "The pilot reports a promising F1 difference, but an independent evaluation is needed.",

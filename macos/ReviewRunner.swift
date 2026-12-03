@@ -4,8 +4,8 @@ import Foundation
 struct ReviewOptions {
     let manuscript: URL
     let destination: URL
-    var configuration: URL?
-    var compile = true
+    let apiKey: String
+    var mode = "review"
 }
 
 enum ReviewRunner {
@@ -21,26 +21,20 @@ enum ReviewRunner {
         return env
     }
 
-    static var hasTeX: Bool {
-        (environment["PATH"] ?? "").split(separator: ":").contains {
-            FileManager.default.isExecutableFile(atPath: "\($0)/latexmk")
-        }
-    }
-
     static func process(for options: ReviewOptions, log: FileHandle) -> Process {
         let process = Process()
         process.executableURL = resources.appendingPathComponent("Python/bin/python3.12")
         process.arguments = [
             "-I", "-B", resources.appendingPathComponent("run_review.py").path,
-            options.manuscript.path, "--out", options.destination.path, "--verbose",
+            options.manuscript.path, "--out", options.destination.path, "--verbose", "--section-comments", "--mode", options.mode,
         ]
-        if let configuration = options.configuration {
-            process.arguments! += ["--config", configuration.path]
-        }
-        if !options.compile {
-            process.arguments! += ["--no-compile"]
-        }
-        process.environment = environment
+        process.arguments! += [
+            "--config", resources.appendingPathComponent("openai.yaml").path,
+            "--allow-external",
+        ]
+        var env = environment
+        env["OPENAI_API_KEY"] = options.apiKey
+        process.environment = env
         process.standardOutput = log
         process.standardError = log
         return process
@@ -56,6 +50,6 @@ enum ReviewRunner {
     }
 
     static func accepts(_ url: URL) -> Bool {
-        url.isFileURL && (isDirectory(url) || ["tex", "pdf", "docx"].contains(url.pathExtension.lowercased()))
+        url.isFileURL && !isDirectory(url) && ["pdf", "docx"].contains(url.pathExtension.lowercased())
     }
 }

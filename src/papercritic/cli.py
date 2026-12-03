@@ -21,6 +21,8 @@ def parser():
     cli.add_argument("--venue")
     cli.add_argument("--context", action="append", type=context_argument, default=[], metavar="KIND=PATH")
     cli.add_argument("--allow-external", action="store_true")
+    cli.add_argument("--mode", choices=("review", "rewrite", "review-rewrite"), default="review")
+    cli.add_argument("--section-comments", action="store_true", help="Output only a Word or PDF copy with native section comments")
     cli.add_argument("--no-compile", action="store_true")
     cli.add_argument("--verbose", action="store_true")
     return cli
@@ -42,7 +44,12 @@ def main():
         logging.error("%s", exc)
         status = 1
     if status in (0, 2):
-        print(args.out.resolve() / "validation_report.json")
+        name = "validation_report.json"
+        if args.mode == "rewrite" and not args.section_comments:
+            name = "revision_report.json"
+        if args.section_comments:
+            name = "annotated.docx" if args.manuscript.suffix.lower() == ".docx" else "annotated_original.pdf"
+        print(args.out.resolve() / name)
     sys.exit(status)
 
 

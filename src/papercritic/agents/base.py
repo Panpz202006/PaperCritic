@@ -17,7 +17,7 @@ def identify(category, finding, anchors):
 def review_category(backend, category, responsibility, data, scope, priorities, limit):
     raw = backend.ask(
         category,
-        f"Review {category}. {responsibility} Examine the global profile before reviewing the selected units. "
+        f"Review {category}. {responsibility} Examine the global profile and claim–evidence map before reviewing the selected units. Check relevant cross-section dependencies and distinguish unsupported claims from contradictions. "
         f"Return findings as up to {limit} objects with string fields {FINDING_FIELDS}. "
         f"Use priorities {priorities} and statuses {STATUSES}. Quote selected text verbatim. "
         "P0 threatens a core claim, P1 requires substantive revision, P2 improves clarity or consistency. "

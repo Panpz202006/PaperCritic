@@ -24,7 +24,7 @@ def run_review(anchors, selected, context, config, backend):
     materials = {item["id"]: item["text"] for item in context["materials"]}
     global_data = {"manuscript": [asdict(a) for a in anchors], "context": context, "depth": depth}
     profile = build_profile(backend, global_data, all_anchors, materials)
-    data = {"profile": profile, "selected": [asdict(a) for a in selected], "context": context, "depth": depth}
+    data = {"manuscript": global_data["manuscript"], "profile": profile, "selected": [asdict(a) for a in selected], "context": context, "depth": depth}
     candidates = {}
     for category in categories:
         for finding in review_category(backend, category, CATEGORIES[category][1], data, scope, priorities, limit):

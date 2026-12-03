@@ -19,7 +19,7 @@ resources="$app/Contents/Resources"
 mkdir -p "$app/Contents/MacOS" "$resources/packages"
 
 cp macos/Info.plist "$app/Contents/Info.plist"
-cp macos/run_review.py LICENSE "$resources/"
+cp macos/run_review.py configs/profiles/openai.yaml LICENSE "$resources/"
 cp -R "$runtime" "$resources/Python"
 UV_PROJECT_ENVIRONMENT="$stage/env" uv sync --quiet --locked --extra pdf --no-dev --no-install-project --python "$python"
 site_packages="$("$stage/env/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"

@@ -1,0 +1,7 @@
+backend:
+  type: openai-responses
+  model: gpt-6.2-astra
+  max_calls: 17
+  max_input_chars: 800000
+  max_output_tokens: 16000
+  timeout: 300
